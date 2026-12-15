@@ -54,8 +54,9 @@ Options utiles :
 - **Modèle image.** Testé en décembre 2025 : `gemini-3.1-flash-image` donne un rendu plutôt « dessin »
   et met les héros en vedette ; `gemini-3-pro-image` donne le rendu 3D attendu. Dans les deux cas, les
   héros ressortent souvent trop grands : la vérification rejette la planche (hauteur > 18 % de l'image)
-  et relance, jusqu'à `--essais`. Si ça persiste, essaie `insertion: deux_etapes` (non testé faute de
-  budget) : la foule est générée sans les héros, puis ils sont insérés en retouche.
+  et relance, jusqu'à `--essais`. Si ça persiste, essaie `insertion: deux_etapes` : la foule est générée sans les
+  héros, puis ils sont insérés en retouche (un seul essai fait : la retouche n'avait inséré personne,
+  la vérification a bien rejeté ; à retravailler avant de s'y fier).
 - **Résolution.** En `taille_image: "2K"`, une planche fait 3168 × 1344 px, soit environ 190 dpi sur
   une double page de 42 cm : correct. `"4K"` donne la vraie qualité d'impression (300 dpi), plus cher.
 - **Coût indicatif.** Par planche : 1 image + 1 bande d'icônes + 1 vérification, plus les reprises.
