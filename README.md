@@ -1,0 +1,80 @@
+# Cherche et trouve personnalisé
+
+Génère un livre « cherche et trouve » dont les héros sont tes enfants : une vingtaine de planches
+foisonnantes (style film d'animation 3D), une histoire ou des thèmes, des objets cachés, les
+solutions, et un PDF prêt à envoyer à un site d'impression de livres.
+
+Les illustrations sont produites par l'API Gemini de Google (modèles image « Nano Banana ») à partir
+de quelques photos de chaque enfant. L'outil, lui, orchestre : fiches de personnage, scénario,
+planches, vérification automatique, icônes des objets, mise en page avec fond perdu.
+
+## Installation
+
+```bash
+pip install -r requirements.txt
+sudo apt install poppler-utils      # facultatif : aperçu HTML des pages (pdftoppm)
+export GEMINI_API_KEY=...            # clé Google AI Studio : https://aistudio.google.com/apikey
+```
+
+## Utilisation
+
+1. Mets 2 ou 3 photos nettes de chaque enfant (visage bien visible) dans `photos/`.
+2. Édite `livre.yaml` : prénoms, âges, photos, tenue de chaque héros, mode (`histoire` ou `themes`),
+   nombre de planches, format de page.
+3. Lance les étapes, dans l'ordre (chaque étape reprend où elle s'est arrêtée) :
+
+```bash
+python3 cet.py personnages   # sortie/personnages/<enfant>.png  → regarde si la ressemblance te va
+python3 cet.py scenario      # sortie/scenario.json             → relis, corrige, réordonne à ta guise
+python3 cet.py planches      # sortie/planches/NN.png + icônes + vérifications
+python3 cet.py pdf           # sortie/livre-interieur.pdf, sortie/livre-couverture.pdf, sortie/apercu/index.html
+```
+
+ou tout d'un coup : `python3 cet.py tout`.
+
+Options utiles :
+
+- `--forcer` régénère ce qui existe déjà (une fiche qui ne ressemble pas, une planche ratée).
+- `--numeros 3,7-9` limite `planches`/`verifier` à certaines planches.
+- `--essais 3` : nombre de tentatives par planche quand la vérification la rejette (héros absent,
+  trop d'objets manquants, texte parasite).
+- `--sans-verif` saute la vérification (moins cher, moins sûr).
+- `--sans-api tout` fabrique un livre factice pour contrôler la mise en page sans clé.
+- `python3 cet.py modeles` liste les modèles disponibles avec ta clé.
+
+## Ce qu'il faut savoir
+
+- **Ressemblance.** Commence par `personnages` seul et juge les fiches. Relance avec `--forcer`,
+  ajoute une photo ou précise `description:` tant que ce n'est pas bon : toutes les planches
+  partent de ces fiches. Une tenue fixe et très colorée aide beaucoup à retrouver les enfants.
+- **Vérification.** Après chaque planche, le modèle texte relit l'image avec les fiches et dit si
+  chaque héros est présent et reconnaissable, quels objets manquent, et s'il y a du texte parasite.
+  Il donne aussi la position des héros, utilisée pour entourer les solutions en fin de livre.
+  C'est un garde-fou, pas une garantie : regarde chaque planche avant d'imprimer.
+- **Résolution.** `gemini-2.5-flash-image` sort des images d'environ 1 à 1,3 Mpx : suffisant à
+  l'écran, un peu doux imprimé en 21 × 21 cm (environ 80 dpi sur une double page). Pour une vraie
+  qualité d'impression, utilise un modèle image qui accepte `taille_image: "4K"`
+  (ex. `gemini-3-pro-image-preview`), ou réduis le format de page (15 × 15 cm).
+- **Coût indicatif.** Par planche : 1 image + 1 bande d'icônes + 1 vérification, plus les reprises.
+  Avec le modèle flash, un livre de 20 planches revient à quelques euros ; avec un modèle pro en 4K,
+  comptez plutôt 10 à 20 €.
+- **Fichiers pour l'imprimeur.** `livre-interieur.pdf` (pages avec fond perdu de 3 mm, nombre de pages
+  multiple de 4) et `livre-couverture.pdf` (première et quatrième de couverture, sans dos : la plupart
+  des sites calculent le dos eux-mêmes ou fournissent un gabarit). Règle `format:` sur les consignes
+  du site choisi (taille, fond perdu, dpi, couverture).
+- **Photos des enfants.** Elles sont envoyées à l'API Google pour créer les fiches. Vérifie les
+  conditions d'utilisation des données de ton compte (l'API payante n'entraîne pas les modèles sur
+  tes données, contrairement à l'offre gratuite d'AI Studio : lis les conditions en vigueur).
+
+## Structure
+
+```
+cet.py              ligne de commande
+cet/config.py       lecture de livre.yaml
+cet/gemini.py       appels à l'API (texte JSON, image, vision)
+cet/personnages.py  fiches de personnage
+cet/scenario.py     scénario (histoire ou thèmes), JSON éditable
+cet/planches.py     planches, icônes, vérification, mode factice
+cet/pdf.py          mise en page (reportlab), couverture, solutions
+cet/apercu.py       aperçu HTML des pages
+```

@@ -1,0 +1,41 @@
+# Configuration du livre. Les chemins sont relatifs à ce fichier.
+titre: "Où sont Léo et Charlie ?"
+dedicace: "Pour Léo et Charlie, avec tout notre amour."
+
+enfants:
+  - nom: Léo
+    age: 6
+    photos: [photos/leo-1.jpg, photos/leo-2.jpg]
+    description: ""            # traits à garder (lunettes, taches de rousseur…), facultatif
+    tenue: "t-shirt jaune à rayures bleues, short bleu, baskets rouges"
+  - nom: Charlie
+    age: 4
+    photos: [photos/charlie-1.jpg, photos/charlie-2.jpg]
+    description: ""
+    tenue: "robe verte à pois blancs, bottes jaunes"
+
+# "histoire" : une aventure suivie de planche en planche ; "themes" : des lieux indépendants.
+mode: histoire
+histoire: >
+  Le doudou de Charlie, un lapin bleu, s'est envolé avec un ballon. Léo et Charlie le poursuivent
+  à travers la ville, la campagne, la mer et jusqu'au ciel.
+themes: [la plage, le marché, la fête foraine, la gare, la ferme, le port, le musée, l'aquarium]
+
+nb_planches: 20
+objets_par_planche: 6
+
+# Format d'impression : page en cm, fond perdu en mm, résolution. Vérifie les consignes de ton imprimeur.
+format:
+  page_cm: [21, 21]
+  fond_perdu_mm: 3
+  dpi: 300
+  double_page: true      # chaque planche s'étale sur deux pages en vis-à-vis
+  bande_cm: 3            # hauteur de la bande texte + objets en bas de la planche
+
+# Modèles Gemini. `python3 cet.py modeles` liste ceux disponibles avec ta clé.
+modeles:
+  texte: gemini-2.5-flash
+  image: gemini-2.5-flash-image
+  taille_image: null     # "2K" ou "4K" avec un modèle image qui le permet (meilleur pour l'impression)
+
+sortie: sortie
