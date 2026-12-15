@@ -95,7 +95,7 @@ class Livre:
         chemin = pl.chemin_icones(self.cfg, planche["numero"])
         vignettes = pl.decouper_icones(Image.open(chemin), n) if os.path.exists(chemin) else [None] * n
         case = w / n
-        h_img = h * 0.68
+        h_img = h * 0.74
         for i, (o, v) in enumerate(zip(objets, vignettes)):
             cx = x + case * (i + 0.5)
             if v is not None:
@@ -189,7 +189,7 @@ class Livre:
         else:
             self._para(c, "<b>À trouver :</b>", (b + 0.5) * cm, y + h - 0.75 * cm, 3 * cm, 0.6 * cm,
                        taille=9, couleur=ACCENT)
-            self._icones(c, planche, (b + 0.5) * cm, y + 0.15 * cm, W * cm - 0.8 * cm, h - 0.9 * cm)
+            self._icones(c, planche, (b + 0.4) * cm, y + 0.1 * cm, W * cm - 0.6 * cm, h - 0.8 * cm)
 
     def pages_solutions(self, c):
         """Solutions : chaque planche en vignette, les héros entourés (d'après la vérification)."""

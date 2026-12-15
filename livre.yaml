@@ -30,7 +30,7 @@ format:
   fond_perdu_mm: 3
   dpi: 300
   double_page: true      # chaque planche s'étale sur deux pages en vis-à-vis
-  bande_cm: 3            # hauteur de la bande texte + objets en bas de la planche
+  bande_cm: 3.6          # hauteur de la bande texte + objets en bas de la planche
 
 # Modèles Gemini. `python3 cet.py modeles` liste ceux disponibles avec ta clé.
 modeles:

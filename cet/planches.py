@@ -49,14 +49,17 @@ def prompt_planche(cfg: Config, planche: dict) -> str:
         f"Les images de référence jointes sont les fiches des héros ({refs}). Reproduis-les "
         f"FIDÈLEMENT : même visage, cheveux, tenue, proportions.\n\n"
         f"LIEU : {planche['lieu']}.\nSCÈNE : {planche['scene']}\n\n"
-        f"La scène est FOISONNANTE, vue légèrement en plongée, remplie de bord à bord par des dizaines "
-        f"de personnages secondaires variés (adultes, enfants, animaux) tous occupés, avec des détails "
-        f"drôles partout, sans zone vide. Tous les personnages sont dessinés petits, à la même échelle.\n\n"
-        f"HÉROS À CACHER (petits, à la même échelle que la foule, partiellement masqués par le décor ou "
-        f"d'autres personnages, mais visage entier visible et tenue reconnaissable) :\n{cachettes}\n\n"
+        f"La scène est FOISONNANTE, vue en plongée, remplie de bord à bord par AU MOINS 60 personnages "
+        f"secondaires variés (adultes, enfants, animaux) tous occupés, avec des détails drôles partout, "
+        f"sans zone vide, sans ciel vide ni grand aplat. Tous les personnages sont dessinés PETITS (environ "
+        f"un dixième de la hauteur de l'image), à la même échelle, aucun n'est en gros plan.\n\n"
+        f"HÉROS À CACHER : ils sont AUSSI PETITS que les autres personnages, perdus dans la foule, jamais au "
+        f"premier plan, jamais au centre de l'attention, partiellement masqués par le décor ou d'autres "
+        f"personnages, mais visage entier visible et tenue reconnaissable. Il faut vraiment les chercher :\n"
+        f"{cachettes}\n\n"
         f"OBJETS À CACHER (chacun UNE seule fois, entier, petit mais net, intégré naturellement) :\n{objets}\n\n"
-        f"{orientation}\nAucun texte, aucune lettre, aucun chiffre, aucun logo, aucun cadre ni bordure, "
-        f"aucune vignette : uniquement la scène."
+        f"{orientation}\nPas de légende, pas de titre, pas de cadre ni bordure, pas de vignette : uniquement la "
+        f"scène. Évite les enseignes et panneaux avec du texte ; si c'en est indispensable, des pictogrammes."
     )
 
 
@@ -183,16 +186,24 @@ def verifier_planche(cfg: Config, planche: dict, image: Image.Image, fiches: lis
                              images=[image] + fiches, temperature=0.1)
 
 
+TAILLE_MAX_HEROS = 0.20  # hauteur maximale d'un héros, en fraction de la hauteur de l'image
+
+
 def verif_acceptable(v: dict, cfg: Config) -> tuple[bool, str]:
     manquants = [h["nom"] for h in v["heros"] if not h["present"] or h["ressemblance"] < 5]
+    trop_gros = [h["nom"] for h in v["heros"] if h["present"] and len(h.get("box_2d") or []) == 4
+                 and (h["box_2d"][2] - h["box_2d"][0]) / 1000 > TAILLE_MAX_HEROS]
     objets_absents = [o["nom"] for o in v["objets"] if not o["present"]]
     raisons = []
     if manquants:
         raisons.append("héros absents ou peu ressemblants : " + ", ".join(manquants))
+    if trop_gros:
+        raisons.append("héros trop grands, pas assez cachés : " + ", ".join(trop_gros))
     if len(objets_absents) > max(1, len(v["objets"]) // 3):
         raisons.append("objets absents : " + ", ".join(objets_absents))
+    # Du texte (enseignes, panneaux) n'est pas rejeté seul : c'est signalé pour contrôle à l'œil.
     if v.get("texte_parasite"):
-        raisons.append("texte parasite")
+        print("      (texte visible dans l'image : vérifie qu'il est lisible et sans faute)")
     return (not raisons, " ; ".join(raisons))
 
 

@@ -6,9 +6,10 @@ from dataclasses import dataclass, field
 import yaml
 
 STYLE_DEFAUT = (
-    "Illustration de film d'animation 3D (type Pixar/DreamWorks) : personnages aux grosses "
-    "têtes et grands yeux expressifs, rendu doux et lumineux, couleurs vives et saturées, "
-    "éclairage chaleureux, textures détaillées, profondeur de champ nette partout."
+    "Rendu 3D de film d'animation (type Pixar/DreamWorks), image de synthèse et non dessin : "
+    "personnages aux grosses têtes et grands yeux expressifs, volumes doux et lisses, matières "
+    "réalistes (tissu, plastique, bois), couleurs vives et saturées, éclairage chaleureux, "
+    "netteté partout sans flou de profondeur."
 )
 
 
@@ -36,7 +37,7 @@ class Format:
     fond_perdu_mm: float = 3.0
     dpi: int = 300
     double_page: bool = True
-    bande_cm: float = 3.0
+    bande_cm: float = 3.6
 
 
 @dataclass

@@ -4,3 +4,7 @@ photos/*
 __pycache__/
 *.pyc
 .env
+photos-test/
+sortie-test/
+test.yaml
+test-pro.yaml
