@@ -34,8 +34,12 @@ format:
 
 # Modèles Gemini. `python3 cet.py modeles` liste ceux disponibles avec ta clé.
 modeles:
-  texte: gemini-2.5-flash
-  image: gemini-2.5-flash-image
-  taille_image: null     # "2K" ou "4K" avec un modèle image qui le permet (meilleur pour l'impression)
+  texte: gemini-3.1-flash-lite
+  image: gemini-3-pro-image      # rendu 3D fidèle ; gemini-3.1-flash-image est moins cher mais plus « dessin »
+  taille_image: "2K"             # "4K" pour l'impression en 21 x 21 cm (plus cher), "1K" pour des essais
+
+# Méthode d'insertion des héros : "une_etape" (testée) ou "deux_etapes" (foule générée sans eux,
+# puis insérés en retouche à l'échelle de la foule : à essayer si les héros sortent trop grands).
+insertion: une_etape
 
 sortie: sortie

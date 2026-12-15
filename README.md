@@ -51,10 +51,13 @@ Options utiles :
   chaque héros est présent et reconnaissable, quels objets manquent, et s'il y a du texte parasite.
   Il donne aussi la position des héros, utilisée pour entourer les solutions en fin de livre.
   C'est un garde-fou, pas une garantie : regarde chaque planche avant d'imprimer.
-- **Résolution.** `gemini-2.5-flash-image` sort des images d'environ 1 à 1,3 Mpx : suffisant à
-  l'écran, un peu doux imprimé en 21 × 21 cm (environ 80 dpi sur une double page). Pour une vraie
-  qualité d'impression, utilise un modèle image qui accepte `taille_image: "4K"`
-  (ex. `gemini-3-pro-image-preview`), ou réduis le format de page (15 × 15 cm).
+- **Modèle image.** Testé en décembre 2025 : `gemini-3.1-flash-image` donne un rendu plutôt « dessin »
+  et met les héros en vedette ; `gemini-3-pro-image` donne le rendu 3D attendu. Dans les deux cas, les
+  héros ressortent souvent trop grands : la vérification rejette la planche (hauteur > 18 % de l'image)
+  et relance, jusqu'à `--essais`. Si ça persiste, essaie `insertion: deux_etapes` (non testé faute de
+  budget) : la foule est générée sans les héros, puis ils sont insérés en retouche.
+- **Résolution.** En `taille_image: "2K"`, une planche fait 3168 × 1344 px, soit environ 190 dpi sur
+  une double page de 42 cm : correct. `"4K"` donne la vraie qualité d'impression (300 dpi), plus cher.
 - **Coût indicatif.** Par planche : 1 image + 1 bande d'icônes + 1 vérification, plus les reprises.
   Avec le modèle flash, un livre de 20 planches revient à quelques euros ; avec un modèle pro en 4K,
   comptez plutôt 10 à 20 €.

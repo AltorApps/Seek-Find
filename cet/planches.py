@@ -63,11 +63,54 @@ def prompt_planche(cfg: Config, planche: dict) -> str:
     )
 
 
-def generer_planche(cfg: Config, planche: dict, fiches: list[str]) -> Image.Image:
-    return gemini.image(
-        cfg.modeles.image, prompt_planche(cfg, planche), references=fiches,
-        ratio=ratio_planche(cfg), taille=cfg.modeles.taille_image,
+def prompt_scene(cfg: Config, planche: dict) -> str:
+    """Scène de foule sans les héros (ils sont insérés ensuite, voir prompt_insertion)."""
+    objets = "\n".join(f"- {o['nom']} : {o['visuel']}" for o in planche["objets"])
+    orientation = (
+        "Image très large (double page de livre) : ne place rien d'important exactement au milieu."
+        if cfg.format.double_page else "Image en format paysage."
     )
+    return (
+        f"Illustration pour un livre « cherche et trouve » (style Où est Charlie). Style : {cfg.style}\n\n"
+        f"LIEU : {planche['lieu']}.\nSCÈNE : {planche['scene']}\n\n"
+        f"Vue de loin, en forte plongée, comme depuis un balcon : la scène est FOISONNANTE, remplie de bord "
+        f"à bord par 80 à 120 personnages secondaires variés (adultes, enfants, animaux), tous PETITS "
+        f"(chaque personnage fait moins d'un douzième de la hauteur de l'image), tous à la même échelle, "
+        f"aucun au premier plan, aucun en gros plan. Chacun est occupé à une activité drôle ou étonnante ; "
+        f"il y a des détails partout, aucune zone vide, pas de grand ciel ni de grand aplat.\n\n"
+        f"OBJETS À CACHER (chacun UNE seule fois, entier, petit mais net, intégré naturellement) :\n{objets}\n\n"
+        f"{orientation}\nPas de légende, pas de titre, pas de cadre ni bordure, pas de vignette : uniquement la "
+        f"scène. Évite les enseignes et panneaux avec du texte ; si c'en est indispensable, des pictogrammes."
+    )
+
+
+def prompt_insertion(cfg: Config, planche: dict) -> str:
+    refs = ", ".join(f"image {i + 2} = fiche de {e.nom}" for i, e in enumerate(cfg.enfants))
+    cachettes = "\n".join(
+        f"- {c['enfant']} : {c['ou']} ; {c['action']}." for c in planche["cachettes"]
+    )
+    return (
+        f"L'image 1 est une planche de « cherche et trouve ». Les images suivantes sont des fiches de "
+        f"personnages ({refs}).\n"
+        f"RETOUCHE l'image 1 : ajoute chaque héros UNE SEULE FOIS dans la scène, à l'endroit indiqué, "
+        f"EXACTEMENT À LA MÊME ÉCHELLE que les personnages qui l'entourent (ni plus grand, ni au premier "
+        f"plan), dans le même style et le même éclairage, partiellement masqué par le décor ou la foule mais "
+        f"avec le visage entier visible et la tenue de sa fiche bien reconnaissable :\n{cachettes}\n"
+        f"Reproduis fidèlement le visage, les cheveux et la tenue des fiches. Ne modifie RIEN d'autre : "
+        f"même cadrage, mêmes personnages, mêmes objets, même format d'image."
+    )
+
+
+def generer_planche(cfg: Config, planche: dict, fiches: list[str]) -> Image.Image:
+    if cfg.insertion == "une_etape":
+        return gemini.image(
+            cfg.modeles.image, prompt_planche(cfg, planche), references=fiches,
+            ratio=ratio_planche(cfg), taille=cfg.modeles.taille_image,
+        )
+    scene = gemini.image(cfg.modeles.image, prompt_scene(cfg, planche), ratio=ratio_planche(cfg),
+                         taille=cfg.modeles.taille_image)
+    return gemini.image(cfg.modeles.image, prompt_insertion(cfg, planche), references=[scene] + fiches,
+                        ratio=ratio_planche(cfg), taille=cfg.modeles.taille_image)
 
 
 # ---------------------------------------------------------------- icônes
@@ -144,9 +187,10 @@ SCHEMA_VERIF = {
                     "present": {"type": "boolean"},
                     "ressemblance": {"type": "integer"},
                     "box_2d": {"type": "array", "items": {"type": "integer"}},
+                    "nombre": {"type": "integer"},
                     "commentaire": {"type": "string"},
                 },
-                "required": ["nom", "present", "ressemblance", "box_2d", "commentaire"],
+                "required": ["nom", "present", "ressemblance", "box_2d", "nombre", "commentaire"],
             },
         },
         "objets": {
@@ -176,8 +220,8 @@ def verifier_planche(cfg: Config, planche: dict, image: Image.Image, fiches: lis
         f"des héros, dans l'ordre : {noms}.\n"
         f"1. Pour chaque héros, dis s'il est présent dans la planche (même visage, cheveux et tenue que sa "
         f"fiche), note la ressemblance de 0 à 10, et donne sa boîte englobante `box_2d` = [ymin, xmin, ymax, "
-        f"xmax] en coordonnées normalisées de 0 à 1000 (ou [] s'il est absent). S'il apparaît plusieurs "
-        f"fois, signale-le dans `commentaire`.\n"
+        f"xmax] en coordonnées normalisées de 0 à 1000 (ou [] s'il est absent). `nombre` = combien de fois "
+        f"ce héros (ou un personnage qui lui ressemble fortement : même tenue et mêmes cheveux) apparaît.\n"
         f"2. Pour chacun de ces objets : {objets}, dis s'il est présent et donne sa `box_2d`.\n"
         f"3. `texte_parasite` : y a-t-il du texte, des lettres ou des chiffres lisibles dans l'image ?\n"
         f"Sois strict : un héros ne compte comme présent que s'il est clairement reconnaissable."
@@ -186,7 +230,7 @@ def verifier_planche(cfg: Config, planche: dict, image: Image.Image, fiches: lis
                              images=[image] + fiches, temperature=0.1)
 
 
-TAILLE_MAX_HEROS = 0.20  # hauteur maximale d'un héros, en fraction de la hauteur de l'image
+TAILLE_MAX_HEROS = 0.18  # hauteur maximale d'un héros, en fraction de la hauteur de l'image
 
 
 def verif_acceptable(v: dict, cfg: Config) -> tuple[bool, str]:
@@ -199,6 +243,9 @@ def verif_acceptable(v: dict, cfg: Config) -> tuple[bool, str]:
         raisons.append("héros absents ou peu ressemblants : " + ", ".join(manquants))
     if trop_gros:
         raisons.append("héros trop grands, pas assez cachés : " + ", ".join(trop_gros))
+    doubles = [h["nom"] for h in v["heros"] if h.get("nombre", 1) > 1]
+    if doubles:
+        raisons.append("héros en plusieurs exemplaires : " + ", ".join(doubles))
     if len(objets_absents) > max(1, len(v["objets"]) // 3):
         raisons.append("objets absents : " + ", ".join(objets_absents))
     # Du texte (enseignes, panneaux) n'est pas rejeté seul : c'est signalé pour contrôle à l'œil.

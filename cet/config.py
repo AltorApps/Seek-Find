@@ -43,8 +43,8 @@ class Format:
 @dataclass
 class Modeles:
     texte: str = "gemini-2.5-flash"
-    image: str = "gemini-2.5-flash-image"
-    taille_image: str | None = None  # "1K", "2K", "4K" selon le modèle
+    image: str = "gemini-3-pro-image"
+    taille_image: str | None = "2K"  # "1K", "2K", "4K" selon le modèle
 
 
 @dataclass
@@ -58,6 +58,7 @@ class Config:
     objets_par_planche: int = 6
     style: str = STYLE_DEFAUT
     dedicace: str = ""
+    insertion: str = "une_etape"  # "une_etape" : tout d'un coup (testé) ; "deux_etapes" : foule puis héros en retouche (à essayer)
     sortie: str = "sortie"
     format: Format = field(default_factory=Format)
     modeles: Modeles = field(default_factory=Modeles)
@@ -90,6 +91,7 @@ def charger(chemin: str) -> Config:
         objets_par_planche=int(d.get("objets_par_planche", 6)),
         style=d.get("style") or STYLE_DEFAUT,
         dedicace=d.get("dedicace", "") or "",
+        insertion=d.get("insertion", "une_etape"),
         sortie=d.get("sortie", "sortie"),
         format=Format(**fmt),
         modeles=Modeles(**mod),
