@@ -128,7 +128,7 @@ def prompt_icones(cfg: Config, planche: dict) -> str:
 
 
 def generer_icones(cfg: Config, planche: dict) -> Image.Image:
-    return gemini.image(cfg.modeles.image, prompt_icones(cfg, planche), ratio="21:9")
+    return gemini.image(cfg.modeles.icones, prompt_icones(cfg, planche), ratio="21:9")
 
 
 def decouper_icones(bande: Image.Image, n: int, seuil: int = 235) -> list[Image.Image]:
@@ -350,3 +350,78 @@ def planches_factices(cfg: Config, scenario: dict) -> None:
             h["box_2d"][3] = h["box_2d"][1] + 40
         with open(chemin_verif(cfg, n), "w", encoding="utf-8") as f:
             json.dump(verif, f, ensure_ascii=False, indent=2)
+
+
+# ---------------------------------------------------------------- mode lot (batch, ≈ 50 % moins cher)
+
+def _sauver_verif(cfg: Config, n: int, v: dict) -> None:
+    with open(chemin_verif(cfg, n), "w", encoding="utf-8") as f:
+        json.dump(v, f, ensure_ascii=False, indent=2)
+
+
+def generer_en_lot(cfg: Config, scenario: dict, numeros: list[int] | None = None,
+                   forcer: bool = False, verifier: bool = True, essais: int = 2) -> None:
+    """Même résultat que generer(), mais les images passent par l'API Batch : moitié prix,
+    résultat différé (de quelques minutes à quelques heures). Les vérifications restent immédiates."""
+    for d in ("planches", "icones", "verifications"):
+        os.makedirs(cfg.chemin(d), exist_ok=True)
+    fiches = personnages.fiches_existantes(cfg)
+    if cfg.insertion != "une_etape":
+        raise ValueError("Le mode lot ne gère que insertion: une_etape.")
+    par_numero = {p["numero"]: p for p in scenario["planches"]}
+    a_faire = [n for n in par_numero if (not numeros or n in numeros)
+               and (forcer or not os.path.exists(chemin_planche(cfg, n)))]
+    icones_a_faire = [n for n in par_numero if (not numeros or n in numeros)
+                      and (forcer or not os.path.exists(chemin_icones(cfg, n)))]
+    print(f"  lot : {len(a_faire)} planche(s), {len(icones_a_faire)} bande(s) d'icônes")
+
+    # Icônes : un lot sur le modèle bon marché, soumis en premier (il tourne pendant le reste).
+    op_icones = None
+    if icones_a_faire:
+        req = {f"{n:02d}": gemini.requete_image(prompt_icones(cfg, par_numero[n]), ratio="21:9")
+               for n in icones_a_faire}
+        op_icones = gemini.lot_soumettre(cfg.modeles.icones, req, "icones")
+        print(f"  icônes soumises : {op_icones}")
+
+    restants = list(a_faire)
+    for essai in range(1, essais + 1):
+        if not restants:
+            break
+        print(f"  planches, essai {essai} : {', '.join(f'{n:02d}' for n in restants)}")
+        req = {f"{n:02d}": gemini.requete_image(prompt_planche(cfg, par_numero[n]), references=fiches,
+                                                ratio=ratio_planche(cfg), taille=cfg.modeles.taille_image)
+               for n in restants}
+        op = gemini.lot_soumettre(cfg.modeles.image, req, f"planches-essai-{essai}")
+        print(f"  lot soumis : {op} (attente…)")
+        reponses = gemini.lot_attendre(op)
+        encore = []
+        for n in restants:
+            rep = reponses.get(f"{n:02d}")
+            try:
+                img = gemini.image_depuis_reponse(rep or {})
+            except gemini.ErreurGemini as e:
+                print(f"  [{n:02d}] échec : {e}")
+                encore.append(n)
+                continue
+            if not verifier:
+                img.save(chemin_planche(cfg, n))
+                continue
+            v = verifier_planche(cfg, par_numero[n], img, fiches)
+            _sauver_verif(cfg, n, v)
+            ok, raison = verif_acceptable(v, cfg)
+            if ok or essai == essais:
+                img.save(chemin_planche(cfg, n))
+                print(f"  [{n:02d}] {'vérifiée ✔' if ok else 'conservée malgré : ' + raison + ' (à vérifier à l’œil)'}")
+            else:
+                print(f"  [{n:02d}] rejetée : {raison}")
+                encore.append(n)
+        restants = encore
+
+    if op_icones:
+        reponses = gemini.lot_attendre(op_icones)
+        for n in icones_a_faire:
+            try:
+                gemini.image_depuis_reponse(reponses.get(f"{n:02d}") or {}).save(chemin_icones(cfg, n))
+            except gemini.ErreurGemini as e:
+                print(f"  [{n:02d}] icônes en échec ({e}) : génération directe")
+                generer_icones(cfg, par_numero[n]).save(chemin_icones(cfg, n))

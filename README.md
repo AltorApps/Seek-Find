@@ -39,6 +39,8 @@ Options utiles :
 - `--essais 3` : nombre de tentatives par planche quand la vérification la rejette (héros absent,
   trop d'objets manquants, texte parasite).
 - `--sans-verif` saute la vérification (moins cher, moins sûr).
+- `--lot` envoie les images par l'API Batch de Gemini : environ moitié prix, mais le résultat arrive
+  en différé (quelques minutes à quelques heures) ; la commande attend et affiche l'état du lot.
 - `--sans-api tout` fabrique un livre factice pour contrôler la mise en page sans clé.
 - `python3 cet.py modeles` liste les modèles disponibles avec ta clé.
 
@@ -59,9 +61,10 @@ Options utiles :
   la vérification a bien rejeté ; à retravailler avant de s'y fier).
 - **Résolution.** En `taille_image: "2K"`, une planche fait 3168 × 1344 px, soit environ 190 dpi sur
   une double page de 42 cm : correct. `"4K"` donne la vraie qualité d'impression (300 dpi), plus cher.
-- **Coût indicatif.** Par planche : 1 image + 1 bande d'icônes + 1 vérification, plus les reprises.
-  Avec le modèle flash, un livre de 20 planches revient à quelques euros ; avec un modèle pro en 4K,
-  comptez plutôt 10 à 20 €.
+- **Coût.** Par planche : 1 image pro + 1 bande d'icônes (modèle flash, réglable avec `modeles.icones`)
+  + 1 vérification (texte, négligeable), plus les reprises (`--essais`, 2 par défaut). Ordre de grandeur
+  pour 20 planches en pro 2K : 8 à 12 € en direct, environ la moitié avec `--lot`. La 4K coûte à peu
+  près le double de la 2K. Tarifs : https://ai.google.dev/pricing.
 - **Fichiers pour l'imprimeur.** `livre-interieur.pdf` (pages avec fond perdu de 3 mm, nombre de pages
   multiple de 4) et `livre-couverture.pdf` (première et quatrième de couverture, sans dos : la plupart
   des sites calculent le dos eux-mêmes ou fournissent un gabarit). Règle `format:` sur les consignes

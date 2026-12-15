@@ -38,7 +38,8 @@ def main(argv=None):
     p.add_argument("--forcer", action="store_true", help="régénère même si le résultat existe déjà")
     p.add_argument("--numeros", help="planches concernées, ex. 3,5,8-10")
     p.add_argument("--sans-verif", action="store_true", help="ne vérifie pas les planches générées")
-    p.add_argument("--essais", type=int, default=3, help="essais par planche si la vérification échoue")
+    p.add_argument("--essais", type=int, default=2, help="essais par planche si la vérification échoue (défaut 2)")
+    p.add_argument("--lot", action="store_true", help="images via l'API Batch : moitié prix, résultat différé")
     p.add_argument("--sans-api", action="store_true",
                    help="mode test : planches factices, pour contrôler la mise en page sans clé API")
     a = p.parse_args(argv)
@@ -68,8 +69,9 @@ def main(argv=None):
         scenario.generer(cfg, forcer=a.forcer)
     if a.etape in ("planches", "tout"):
         print("== Planches")
-        planches.generer(cfg, scenario.charger(cfg), numeros=_numeros(a.numeros), forcer=a.forcer,
-                         verifier=not a.sans_verif, essais=a.essais)
+        fonction = planches.generer_en_lot if a.lot else planches.generer
+        fonction(cfg, scenario.charger(cfg), numeros=_numeros(a.numeros), forcer=a.forcer,
+                 verifier=not a.sans_verif, essais=a.essais)
     if a.etape == "verifier":
         print("== Vérification")
         planches.verifier_tout(cfg, scenario.charger(cfg), numeros=_numeros(a.numeros))

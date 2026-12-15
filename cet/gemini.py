@@ -120,3 +120,81 @@ def image(modele: str, prompt: str, references: list | None = None,
             return Image.open(io.BytesIO(base64.b64decode(p["inlineData"]["data"]))).convert("RGB")
     texte = "".join(p.get("text", "") for p in _parts_reponse(rep))
     raise ErreurGemini(f"Aucune image renvoyée. Texte : {texte[:500]}")
+
+
+# ---------------------------------------------------------------- mode Batch (≈ 50 % moins cher)
+
+def requete_image(prompt: str, references: list | None = None, ratio: str = "1:1",
+                  taille: str | None = None) -> dict:
+    """Corps d'une requête image, pour un lot (batch)."""
+    parts = [_image_vers_part(i) for i in (references or [])] + [{"text": prompt}]
+    gen: dict = {"responseModalities": ["IMAGE", "TEXT"], "imageConfig": {"aspectRatio": ratio}}
+    if taille:
+        gen["imageConfig"]["imageSize"] = taille
+    return {"contents": [{"parts": parts}], "generationConfig": gen}
+
+
+def lot_soumettre(modele: str, requetes: dict[str, dict], nom: str = "cherche-et-trouve") -> str:
+    """Soumet un lot de requêtes {clé: corps} et renvoie le nom de l'opération (batches/…)."""
+    corps = {
+        "batch": {
+            "display_name": nom,
+            "input_config": {"requests": {"requests": [
+                {"request": r, "metadata": {"key": k}} for k, r in requetes.items()
+            ]}},
+        }
+    }
+    taille = len(json.dumps(corps))
+    if taille > 19_000_000:
+        raise ErreurGemini(f"Lot trop volumineux ({taille // 1_000_000} Mo > 19 Mo) : soumets moins de planches à la fois.")
+    r = requests.post(f"{BASE}/models/{modele}:batchGenerateContent", headers=_entetes(), json=corps, timeout=300)
+    if r.status_code != 200:
+        raise ErreurGemini(f"Soumission du lot refusée : HTTP {r.status_code} : {r.text[:800]}")
+    nom_op = r.json().get("name")
+    if not nom_op:
+        raise ErreurGemini(f"Réponse inattendue à la soumission : {r.text[:800]}")
+    return nom_op
+
+
+def lot_etat(nom_op: str) -> dict:
+    r = requests.get(f"{BASE}/{nom_op}", headers=_entetes(), timeout=120)
+    if r.status_code != 200:
+        raise ErreurGemini(f"Lecture du lot {nom_op} : HTTP {r.status_code} : {r.text[:500]}")
+    return r.json()
+
+
+def lot_attendre(nom_op: str, intervalle: int = 30, max_heures: float = 24) -> dict[str, dict]:
+    """Attend la fin du lot ; renvoie {clé: réponse generateContent} (les erreurs sous la clé 'error')."""
+    debut = time.time()
+    dernier = None
+    while True:
+        op = lot_etat(nom_op)
+        etat = (op.get("metadata") or {}).get("state", "?")
+        if etat != dernier:
+            print(f"    lot {nom_op} : {etat}", flush=True)
+            dernier = etat
+        if etat in ("BATCH_STATE_SUCCEEDED", "BATCH_STATE_FAILED", "BATCH_STATE_CANCELLED", "BATCH_STATE_EXPIRED") \
+                or op.get("done"):
+            break
+        if time.time() - debut > max_heures * 3600:
+            raise ErreurGemini(f"Lot {nom_op} toujours en cours après {max_heures} h.")
+        time.sleep(intervalle)
+    if etat != "BATCH_STATE_SUCCEEDED":
+        raise ErreurGemini(f"Lot {nom_op} terminé en état {etat} : {json.dumps(op.get('error', ''))[:500]}")
+    reponses = ((op.get("response") or {}).get("inlinedResponses") or {}).get("inlinedResponses") or []
+    if not reponses:
+        raise ErreurGemini(f"Lot {nom_op} sans réponses en ligne : {json.dumps(op)[:800]}")
+    resultat = {}
+    for rep in reponses:
+        cle = (rep.get("metadata") or {}).get("key")
+        resultat[cle] = rep.get("response") or {"error": rep.get("error")}
+    return resultat
+
+
+def image_depuis_reponse(rep: dict) -> Image.Image:
+    if "error" in rep and "candidates" not in rep:
+        raise ErreurGemini(f"Requête du lot en erreur : {json.dumps(rep['error'])[:500]}")
+    for p in _parts_reponse(rep):
+        if "inlineData" in p:
+            return Image.open(io.BytesIO(base64.b64decode(p["inlineData"]["data"]))).convert("RGB")
+    raise ErreurGemini("Réponse du lot sans image.")
