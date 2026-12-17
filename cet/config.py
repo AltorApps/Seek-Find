@@ -49,6 +49,18 @@ class Modeles:
 
 
 @dataclass
+class Composition:
+    """Réglages des planches composées (insertion: composition)."""
+    feuilles: int = 5                 # feuilles de scénettes par planche (modèle bon marché)
+    scenettes_par_feuille: int = 12   # scénettes par feuille, en `rangees` rangées
+    rangees: int = 2
+    taille_figurant: float = 1 / 12   # hauteur d'un adulte debout, en fraction de la hauteur de l'image
+    taille_heros: float = 0.7         # hauteur des héros par rapport à un adulte (enfants)
+    taille_objet: float = 0.35        # hauteur des objets à trouver par rapport à un adulte
+    recouvrement: float = 0.18        # part d'un autocollant qui peut être recouverte par un autre
+
+
+@dataclass
 class Config:
     titre: str
     enfants: list[Enfant]
@@ -59,7 +71,8 @@ class Config:
     objets_par_planche: int = 6
     style: str = STYLE_DEFAUT
     dedicace: str = ""
-    insertion: str = "une_etape"  # "une_etape" : tout d'un coup (testé) ; "deux_etapes" : foule puis héros en retouche (à essayer)
+    insertion: str = "composition"  # "composition" (recommandé) ; "une_etape" : planche d'un bloc ; "deux_etapes" : foule puis retouche
+    composition: Composition = field(default_factory=Composition)
     sortie: str = "sortie"
     format: Format = field(default_factory=Format)
     modeles: Modeles = field(default_factory=Modeles)
@@ -92,7 +105,8 @@ def charger(chemin: str) -> Config:
         objets_par_planche=int(d.get("objets_par_planche", 6)),
         style=d.get("style") or STYLE_DEFAUT,
         dedicace=d.get("dedicace", "") or "",
-        insertion=d.get("insertion", "une_etape"),
+        insertion=d.get("insertion", "composition"),
+        composition=Composition(**(d.get("composition", {}) or {})),
         sortie=d.get("sortie", "sortie"),
         format=Format(**fmt),
         modeles=Modeles(**mod),

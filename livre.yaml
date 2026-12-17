@@ -39,8 +39,19 @@ modeles:
   taille_image: "4K"             # nécessaire en 30 x 30 cm (environ 270 dpi) ; "2K" suffit en 21 x 21, "1K" pour des essais
   icones: gemini-3.1-flash-image # modèle bon marché pour les bandes d'icônes
 
-# Méthode d'insertion des héros : "une_etape" (testée) ou "deux_etapes" (foule générée sans eux,
-# puis insérés en retouche à l'échelle de la foule : à essayer si les héros sortent trop grands).
-insertion: une_etape
+# Méthode de fabrication des planches :
+# - "composition" (recommandé) : décor sans personnages + feuilles de scénettes + héros détourés, assemblés
+#   par le code. Héros uniques et petits, foule dense et variée, solutions exactes, aucune relance.
+# - "une_etape" : la planche entière demandée au modèle d'un bloc (héros souvent trop grands ou en double).
+# - "deux_etapes" : foule sans héros puis insertion en retouche (peu concluant).
+insertion: composition
+composition:
+  feuilles: 5                # feuilles de 12 scénettes par planche (modèle `icones`, bon marché)
+  scenettes_par_feuille: 12
+  rangees: 2
+  taille_figurant: 0.083     # un adulte debout = 1/12 de la hauteur de l'image
+  taille_heros: 0.7          # les héros font 70 % d'un adulte
+  taille_objet: 0.35
+  recouvrement: 0.18
 
 sortie: sortie

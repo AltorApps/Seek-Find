@@ -15,7 +15,7 @@ from __future__ import annotations
 import argparse
 import sys
 
-from cet import apercu, config, pdf, personnages, planches, scenario
+from cet import apercu, composition, config, pdf, personnages, planches, scenario
 
 
 def _numeros(s: str | None) -> list[int] | None:
@@ -69,9 +69,12 @@ def main(argv=None):
         scenario.generer(cfg, forcer=a.forcer)
     if a.etape in ("planches", "tout"):
         print("== Planches")
-        fonction = planches.generer_en_lot if a.lot else planches.generer
-        fonction(cfg, scenario.charger(cfg), numeros=_numeros(a.numeros), forcer=a.forcer,
-                 verifier=not a.sans_verif, essais=a.essais)
+        if cfg.insertion == "composition":
+            composition.generer(cfg, scenario.charger(cfg), numeros=_numeros(a.numeros), forcer=a.forcer, lot=a.lot)
+        else:
+            fonction = planches.generer_en_lot if a.lot else planches.generer
+            fonction(cfg, scenario.charger(cfg), numeros=_numeros(a.numeros), forcer=a.forcer,
+                     verifier=not a.sans_verif, essais=a.essais)
     if a.etape == "verifier":
         print("== Vérification")
         planches.verifier_tout(cfg, scenario.charger(cfg), numeros=_numeros(a.numeros))

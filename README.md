@@ -44,6 +44,23 @@ Options utiles :
 - `--sans-api tout` fabrique un livre factice pour contrôler la mise en page sans clé.
 - `python3 cet.py modeles` liste les modèles disponibles avec ta clé.
 
+## Planches composées (méthode par défaut)
+
+Demandée d'un bloc au modèle, une planche plafonne vers 40 à 60 personnages, les copie-colle et dessine
+parfois les héros en double. La méthode `insertion: composition` fabrique donc la planche par morceaux :
+
+1. une **feuille de poses** par héros (8 poses sur fond magenta, à partir de sa fiche), générée une fois
+   pour tout le livre, détourée et découpée ;
+2. un **décor** du lieu sans aucun personnage (modèle pro, 4K) ;
+3. des **feuilles de scénettes** (12 par feuille, 5 feuilles par planche, modèle bon marché), détourées
+   et découpées en autocollants ; les **objets** à trouver sur une feuille blanche, réutilisée pour la bande ;
+4. le modèle vision repère les **zones de sol** du décor, et le code pose tout le monde les pieds dedans,
+   plus petit en haut (loin) et plus grand en bas (près), avec une ombre au sol : héros uniques et petits par
+   construction, foule dense et variée, solutions exactes, aucune vérification ni relance.
+
+Coût par planche : 1 décor pro + 6 feuilles flash + 1 appel texte, soit environ 0,35 € en direct et la
+moitié avec `--lot`. Réglages dans `livre.yaml`, section `composition`.
+
 ## Ce qu'il faut savoir
 
 - **Ressemblance.** Commence par `personnages` seul et juge les fiches. Relance avec `--forcer`,
@@ -81,7 +98,8 @@ cet/config.py       lecture de livre.yaml
 cet/gemini.py       appels à l'API (texte JSON, image, vision)
 cet/personnages.py  fiches de personnage
 cet/scenario.py     scénario (histoire ou thèmes), JSON éditable
-cet/planches.py     planches, icônes, vérification, mode factice
+cet/planches.py     planches d'un bloc, icônes, vérification, mode factice
+cet/composition.py  planches composées : sprites, décor, scénettes, zones de sol, assemblage
 cet/pdf.py          mise en page (reportlab), couverture, solutions
 cet/apercu.py       aperçu HTML des pages
 ```
