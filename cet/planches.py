@@ -246,11 +246,13 @@ def verifier_planche(cfg: Config, planche: dict, image: Image.Image, fiches: lis
         f"3. `texte_parasite` : y a-t-il du texte, des lettres ou des chiffres lisibles dans l'image ?\n"
         f"Sois strict : un héros ne compte comme présent que s'il est clairement reconnaissable."
     )
+    # La planche est envoyée en grand (3072 px) : réduite à 1536 px, le modèle ne voit plus les doublons.
     return gemini.texte_json(cfg.modeles.texte, prompt, SCHEMA_VERIF,
-                             images=[image] + fiches, temperature=0.1)
+                             images=[image] + fiches, temperature=0.1, max_px=TAILLE_VERIF_PX)
 
 
 TAILLE_MAX_HEROS = 0.18  # hauteur maximale d'un héros, en fraction de la hauteur de l'image
+TAILLE_VERIF_PX = 3072   # largeur de la planche envoyée à la vérification
 
 
 def verif_acceptable(v: dict, cfg: Config) -> tuple[bool, str]:

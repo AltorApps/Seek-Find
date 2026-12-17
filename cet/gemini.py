@@ -46,12 +46,12 @@ def lister_modeles() -> list[str]:
     return noms
 
 
-def _image_vers_part(img: Image.Image | str) -> dict:
+def _image_vers_part(img: Image.Image | str, max_px: int = 1536) -> dict:
     if isinstance(img, str):
         img = Image.open(img)
     img = img.convert("RGB")
-    # Limite la taille des références pour alléger la requête.
-    img.thumbnail((1536, 1536))
+    # Limite la taille des images envoyées pour alléger la requête.
+    img.thumbnail((max_px, max_px))
     tampon = io.BytesIO()
     img.save(tampon, format="JPEG", quality=90)
     return {
@@ -93,9 +93,9 @@ def _parts_reponse(rep: dict) -> list[dict]:
 
 
 def texte_json(modele: str, prompt: str, schema: dict | None = None,
-               images: list | None = None, temperature: float = 0.9) -> dict | list:
-    """Demande une réponse JSON structurée (texte ou vision)."""
-    parts = [{"text": prompt}] + [_image_vers_part(i) for i in (images or [])]
+               images: list | None = None, temperature: float = 0.9, max_px: int = 1536) -> dict | list:
+    """Demande une réponse JSON structurée (texte ou vision). `max_px` : taille max des images envoyées."""
+    parts = [{"text": prompt}] + [_image_vers_part(i, max_px) for i in (images or [])]
     gen = {"responseMimeType": "application/json", "temperature": temperature}
     if schema:
         gen["responseSchema"] = schema

@@ -42,7 +42,7 @@ class Format:
 
 @dataclass
 class Modeles:
-    texte: str = "gemini-2.5-flash"
+    texte: str = "gemini-3.1-flash-lite"  # texte et vision (vérification) ; gemini-2.5-flash n'est plus proposé
     image: str = "gemini-3-pro-image"
     taille_image: str | None = "2K"  # "1K", "2K", "4K" selon le modèle
     icones: str = "gemini-3.1-flash-image"  # modèle bon marché pour les bandes d'icônes
