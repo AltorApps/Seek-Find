@@ -5,12 +5,12 @@ dedicace: "Pour Léo et Charlie, avec tout notre amour."
 enfants:
   - nom: Léo
     age: 6
-    photos: [photos/leo-1.jpg, photos/leo-2.jpg]
+    photos: [photos/leo-a.jpg, photos/leo-b.jpg, photos/leo-c.jpg]
     description: ""            # traits à garder (lunettes, taches de rousseur…), facultatif
     tenue: "t-shirt jaune à rayures bleues, short bleu, baskets rouges"
   - nom: Charlie
     age: 4
-    photos: [photos/charlie-1.jpg, photos/charlie-2.jpg]
+    photos: [photos/charlie-a.jpg, photos/charlie-b.jpg, photos/charlie-c.jpg]
     description: ""
     tenue: "robe verte à pois blancs, bottes jaunes"
 
@@ -26,7 +26,7 @@ objets_par_planche: 6
 
 # Format d'impression : page en cm, fond perdu en mm, résolution. Vérifie les consignes de ton imprimeur.
 format:
-  page_cm: [21, 21]
+  page_cm: [30, 30]           # grand format : double page 60 x 30 cm
   fond_perdu_mm: 3
   dpi: 300
   double_page: true      # chaque planche s'étale sur deux pages en vis-à-vis
@@ -36,7 +36,7 @@ format:
 modeles:
   texte: gemini-3.1-flash-lite
   image: gemini-3-pro-image      # rendu 3D fidèle ; gemini-3.1-flash-image est moins cher mais plus « dessin »
-  taille_image: "2K"             # "4K" pour l'impression en 21 x 21 cm (plus cher), "1K" pour des essais
+  taille_image: "4K"             # nécessaire en 30 x 30 cm (environ 270 dpi) ; "2K" suffit en 21 x 21, "1K" pour des essais
   icones: gemini-3.1-flash-image # modèle bon marché pour les bandes d'icônes
 
 # Méthode d'insertion des héros : "une_etape" (testée) ou "deux_etapes" (foule générée sans eux,
