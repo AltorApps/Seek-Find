@@ -39,6 +39,7 @@ def prompt_planche(cfg: Config, planche: dict) -> str:
         f"- {c['enfant']} : {c['ou']} ; {c['action']}." for c in planche["cachettes"]
     )
     objets = "\n".join(f"- {o['nom']} : {o['visuel']}" for o in planche["objets"])
+    tenues = " ; ".join(f"{e.nom} : {e.tenue}" for e in cfg.enfants if e.tenue) or "voir les fiches"
     orientation = (
         "Image très large (double page de livre) : la composition doit rester lisible si on la "
         "coupe en deux moitiés gauche/droite ; ne place rien d'important exactement au milieu."
@@ -59,10 +60,17 @@ def prompt_planche(cfg: Config, planche: dict) -> str:
         f"coins de l'image sont aussi remplis que le centre. Tous les personnages sont dessinés PETITS "
         f"(moins d'un douzième de la hauteur de l'image), tous à la même échelle, aucun en gros plan, aucun "
         f"au premier plan.\n\n"
-        f"HÉROS À CACHER : ils sont AUSSI PETITS que les autres personnages, perdus dans la foule, jamais au "
-        f"premier plan, jamais au centre de l'attention, partiellement masqués par le décor ou d'autres "
-        f"personnages, mais visage entier visible et tenue reconnaissable. Il faut vraiment les chercher :\n"
-        f"{cachettes}\n\n"
+        f"Les personnages secondaires sont TOUS DIFFÉRENTS les uns des autres : âges, corpulences, couleurs "
+        f"de peau, coiffures et couleurs de cheveux, lunettes, chapeaux, barbes, vêtements de couleurs et de "
+        f"motifs variés, postures variées. Aucun enfant n'a le même visage ni la même tenue qu'un autre ; "
+        f"pas de personnages copiés-collés.\n\n"
+        f"HÉROS À CACHER : chaque héros apparaît EXACTEMENT UNE FOIS dans toute l'image, jamais deux fois. "
+        f"Ils sont AUSSI PETITS que les autres personnages, perdus dans la foule, jamais au premier plan, "
+        f"jamais au centre de l'attention, partiellement masqués par le décor ou d'autres personnages, mais "
+        f"visage entier visible et tenue reconnaissable. Il faut vraiment les chercher :\n"
+        f"{cachettes}\n"
+        f"INTERDIT : tout sosie. Aucun autre personnage ne porte une tenue ressemblant à celle d'un héros "
+        f"({tenues}), ni la même coiffure avec une tenue de couleur proche.\n\n"
         f"OBJETS À CACHER (chacun UNE seule fois, entier, petit mais net, intégré naturellement) :\n{objets}\n\n"
         f"{orientation}\nPas de légende, pas de titre, pas de cadre ni bordure, pas de vignette : uniquement la "
         f"scène. Évite les enseignes et panneaux avec du texte ; si c'en est indispensable, des pictogrammes."
@@ -212,9 +220,10 @@ SCHEMA_VERIF = {
             },
         },
         "texte_parasite": {"type": "boolean"},
+        "personnages_identiques": {"type": "boolean"},
         "remarque": {"type": "string"},
     },
-    "required": ["heros", "objets", "texte_parasite", "remarque"],
+    "required": ["heros", "objets", "texte_parasite", "personnages_identiques", "remarque"],
 }
 
 
@@ -226,8 +235,13 @@ def verifier_planche(cfg: Config, planche: dict, image: Image.Image, fiches: lis
         f"des héros, dans l'ordre : {noms}.\n"
         f"1. Pour chaque héros, dis s'il est présent dans la planche (même visage, cheveux et tenue que sa "
         f"fiche), note la ressemblance de 0 à 10, et donne sa boîte englobante `box_2d` = [ymin, xmin, ymax, "
-        f"xmax] en coordonnées normalisées de 0 à 1000 (ou [] s'il est absent). `nombre` = combien de fois "
-        f"ce héros (ou un personnage qui lui ressemble fortement : même tenue et mêmes cheveux) apparaît.\n"
+        f"xmax] en coordonnées normalisées de 0 à 1000 (ou [] s'il est absent).\n"
+        f"   `nombre` : parcours TOUTE l'image, zone par zone, et compte TOUS les personnages qui pourraient "
+        f"être pris pour ce héros : même tenue ou tenue de couleurs proches, même coiffure, même silhouette, "
+        f"y compris les petits, les partiellement cachés et ceux de dos. Un lecteur doit pouvoir le trouver "
+        f"sans hésiter : deux personnages en robe verte à pois, c'est `nombre` = 2. Sois sévère.\n"
+        f"   `personnages_identiques` : les personnages secondaires (surtout les enfants) ont-ils presque "
+        f"tous le même visage, la même coiffure ou des tenues répétées, comme copiés-collés ?\n"
         f"2. Pour chacun de ces objets : {objets}, dis s'il est présent et donne sa `box_2d`.\n"
         f"3. `texte_parasite` : y a-t-il du texte, des lettres ou des chiffres lisibles dans l'image ?\n"
         f"Sois strict : un héros ne compte comme présent que s'il est clairement reconnaissable."
@@ -257,6 +271,8 @@ def verif_acceptable(v: dict, cfg: Config) -> tuple[bool, str]:
     # Du texte (enseignes, panneaux) n'est pas rejeté seul : c'est signalé pour contrôle à l'œil.
     if v.get("texte_parasite"):
         print("      (texte visible dans l'image : vérifie qu'il est lisible et sans faute)")
+    if v.get("personnages_identiques"):
+        print("      (figurants trop semblables entre eux : à juger à l'œil)")
     return (not raisons, " ; ".join(raisons))
 
 
