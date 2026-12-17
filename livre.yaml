@@ -49,7 +49,7 @@ composition:
   feuilles: 5                # feuilles de 12 scénettes par planche (modèle `icones`, bon marché)
   scenettes_par_feuille: 12
   rangees: 2
-  taille_figurant: 0.083     # un adulte debout = 1/12 de la hauteur de l'image
+  taille_figurant: 0.1       # un adulte debout = 1/10 de la hauteur de l'image (2,7 cm au premier plan en 30 x 30)
   taille_heros: 0.7          # les héros font 70 % d'un adulte
   taille_objet: 0.35
   recouvrement: 0.18

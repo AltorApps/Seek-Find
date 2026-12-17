@@ -54,7 +54,7 @@ class Composition:
     feuilles: int = 5                 # feuilles de scénettes par planche (modèle bon marché)
     scenettes_par_feuille: int = 12   # scénettes par feuille, en `rangees` rangées
     rangees: int = 2
-    taille_figurant: float = 1 / 12   # hauteur d'un adulte debout, en fraction de la hauteur de l'image
+    taille_figurant: float = 1 / 10   # hauteur d'un adulte debout, en fraction de la hauteur de l'image
     taille_heros: float = 0.7         # hauteur des héros par rapport à un adulte (enfants)
     taille_objet: float = 0.35        # hauteur des objets à trouver par rapport à un adulte
     recouvrement: float = 0.18        # part d'un autocollant qui peut être recouverte par un autre
